@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Anaglyph Camera</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Poppins', sans-serif;
+}
+
+body {
+  height: 100vh;
+  background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: white;
+}
+
+/* Glass Card */
+.container {
+  text-align: center;
+  padding: 30px;
+  border-radius: 25px;
+  background: rgba(255,255,255,0.08);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 0 60px rgba(0,0,0,0.6);
+  width: 550px;
+}
+
+h1 {
+  margin-bottom: 20px;
+  letter-spacing: 2px;
+}
+
+/* Buttons */
+.buttons {
+  margin-bottom: 15px;
+}
+
+button {
+  padding: 12px 22px;
+  margin: 8px;
+  border: none;
+  border-radius: 30px;
+  font-size: 15px;
+  cursor: pointer;
+  transition: 0.3s;
+  font-weight: bold;
+}
+
+/* Red */
+.red {
+  background: linear-gradient(45deg, #ff3b3b, #ff0000);
+  box-shadow: 0 0 20px #ff0000;
+}
+.red:hover {
+  transform: scale(1.1);
+}
+
+/* 🔵 ULTRA LIGHT BLUE */
+.blue {
+  background: linear-gradient(45deg, #7df9ff, #a0ffff, #c2ffff);
+  box-shadow: 0 0 25px #7df9ff;
+}
+.blue:hover {
+  transform: scale(1.1);
+}
+
+/* Camera Switch */
+.switch {
+  background: linear-gradient(45deg, #8e44ad, #3498db);
+  box-shadow: 0 0 20px #9b59b6;
+}
+.switch:hover {
+  transform: scale(1.1);
+}
+
+/* Canvas */
+canvas {
+  margin-top: 15px;
+  border-radius: 20px;
+  border: 3px solid transparent;
+  box-shadow: 0 0 25px rgba(255,255,255,0.3);
+}
+
+/* Glow Modes */
+.red-mode {
+  box-shadow: 0 0 40px red;
+}
+
+.blue-mode {
+  box-shadow: 0 0 40px #7df9ff;
+}
+
+/* Label */
+.label {
+  margin-top: 10px;
+  font-size: 14px;
+  opacity: 0.8;
+}
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+ <title>Anaglyph Camera</title>
+
+  <div class="buttons">
+    <button class="red" onclick="setMode('red')">🔴 Unethical</button>
+    <button class="blue" onclick="setMode('blue')">🔵 Ethical</button>
+    <button class="switch" onclick="switchCamera()">🔄 Switch Camera</button>
+  </div>
+
+  <video id="video" autoplay playsinline style="display:none;"></video>
+  <canvas id="canvas" width="500" height="350"></canvas>
+
+  <div class="label">Choose Mode & Switch Camera</div>
+</div>
+
+<script>
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let mode = "blue";
+let currentStream;
+let useFront = true;
+
+// Start camera
+async function startCamera() {
+    if (currentStream) {
+        currentStream.getTracks().forEach(track => track.stop());
+    }
+
+    const constraints = {
+        video: {
+            facingMode: useFront ? "user" : "environment"
+        }
+    };
+
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia(constraints);
+        video.srcObject = stream;
+        currentStream = stream;
+    } catch (err) {
+        alert("Camera access error");
+    }
+}
+
+// Switch front/back
+function switchCamera() {
+    useFront = !useFront;
+    startCamera();
+}
+
+// Mode switch
+function setMode(selected) {
+    mode = selected;
+    canvas.classList.remove("red-mode", "blue-mode");
+    canvas.classList.add(selected + "-mode");
+}
+
+// Draw loop
+function draw() {
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    let frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    let data = frame.data;
+
+    for (let i = 0; i < data.length; i += 4) {
+
+        let r = data[i];
+        let b = data[i+2];
+
+        if (mode === "red") {
+            data[i] = r;
+            data[i+1] = 0;
+            data[i+2] = 0;
+        }
+
+        if (mode === "blue") {
+            data[i] = 0;
+
+            // ultra light cyan effect
+            data[i+1] = Math.min(255, b * 0.7 + 80);
+            data[i+2] = Math.min(255, b + 150);
+        }
+    }
+
+    ctx.putImageData(frame, 0, 0);
+    requestAnimationFrame(draw);
+}
+
+video.addEventListener("play", draw);
+
+// Start default
+startCamera();
+</script>
+
+</body>
+</html>
